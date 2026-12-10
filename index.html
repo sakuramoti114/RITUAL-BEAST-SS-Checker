@@ -165,6 +165,14 @@ document.getElementById("endTurn").addEventListener("click",()=>{
  render();
 });
 
+document.getElementById("resetTurnCount").addEventListener("click",()=>{
+  if(!confirm("ターン数を1に戻しますか？")) return;
+
+  state.turn = 1;
+  save();
+  render();
+});
+ 
 document.getElementById("switchTurn").addEventListener("click",()=>{
  state.side=state.side==="自分"?"相手":"自分";
  save();
