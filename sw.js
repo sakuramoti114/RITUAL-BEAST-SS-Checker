@@ -1,5 +1,5 @@
 
-const CACHE = "ritual-beast-v3";
+const CACHE = "ritual-beast-v4";
 
 const FILES = [
   "./",
