@@ -1,0 +1,19 @@
+
+{
+  "name": "霊獣 SS Checker",
+  "short_name": "霊獣SS",
+  "description": "霊獣カードの特殊召喚管理アプリ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101a18",
+  "theme_color": "#183d35",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

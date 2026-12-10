@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#183d35">
+<title>霊獣 SS Checker</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101a18;color:#f4f5f3;
+ font-family:system-ui,sans-serif;padding:18px;
+}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;margin:5px 0}
+.sub{color:#aabbb4;font-size:12px}
+.panel{background:#1c2c27;border-radius:15px;padding:16px;margin:16px 0}
+.stats{display:flex;justify-content:space-around;text-align:center}
+.num{font-size:30px;font-weight:bold;color:#74d9a3}
+input{
+ width:100%;padding:13px;border-radius:10px;
+ border:1px solid #52645b;background:#263831;color:white;
+ font-size:16px;margin:8px 0 15px
+}
+button{cursor:pointer;font-size:14px}
+.card{
+ display:flex;justify-content:space-between;align-items:center;
+ background:#1c2c27;border-radius:12px;padding:15px;
+ margin:9px 0;gap:10px;border:1px solid #35473f;
+}
+.card small{display:block;color:#9eb1a7;margin-top:5px}
+.status{
+ border:0;border-radius:20px;padding:9px 12px;
+ background:#245b42;color:#b8ffce;white-space:nowrap
+}
+.status.used{background:#713c3c;color:#ffd1d1}
+button.main{
+ width:100%;padding:14px;border:0;border-radius:11px;
+ background:#317c57;color:white;font-weight:bold;margin-top:10px
+}
+button.secondary{
+ width:100%;padding:12px;border:1px solid #60746a;
+ border-radius:11px;background:transparent;color:white;margin-top:8px
+}
+footer{text-align:center;color:#83968c;font-size:11px;margin:20px}
+</style>
+</head>
+<body>
+<header>
+ <div>
+  <div class="sub">RITUAL BEAST</div>
+  <h1>霊獣 SS Checker</h1>
+ </div>
+ <div id="connection" class="sub">確認中</div>
+</header>
+
+<section class="panel">
+ <div class="stats">
+  <div><div class="num" id="usedCount">0</div><small>使用済み</small></div>
+  <div><div class="num" id="unusedCount">0</div><small>未使用</small></div>
+  <div><div class="num" id="turnCount">1</div><small>ターン</small></div>
+ </div>
+ <p id="sideLabel" style="text-align:center">自分のターン</p>
+</section>
+
+<input id="search" placeholder="カード名で検索">
+
+<div id="cards"></div>
+
+<button class="main" id="endTurn">ターン終了・リセット</button>
+<button class="secondary" id="switchTurn">自分／相手のターンを切り替え</button>
+
+<footer>
+同名カードは使用状態を共有します。<br>
+使用状況はこの端末に保存されます。
+</footer>
+
+<script>
+const cardNames = [
+"霊獣使いの長老",
+"霊獣使い レラ",
+"霊獣使い ウェン",
+"英霊獣使い－セフィラムピリカ",
+"影霊獣使い－セフィラウェンディ",
+"精霊獣 アペライオ",
+"精霊獣 カンナホーク",
+"精霊獣 ペトルフィン",
+"精霊獣 ラムペンタ",
+"精霊獣使い レラ",
+"精霊獣使い ウィンダ",
+"聖霊獣騎 ノチウドラゴ"
+];
+
+const STORAGE = "ritualBeastChecker_v1";
+let state = {
+ used: [],
+ turn: 1,
+ side: "自分"
+};
+
+try {
+ const saved = JSON.parse(localStorage.getItem(STORAGE));
+ if(saved) state = {...state,...saved};
+} catch(e) {}
+
+function save(){
+ localStorage.setItem(STORAGE,JSON.stringify(state));
+}
+
+function render(){
+ const query = document.getElementById("search").value.trim();
+ const list = cardNames.filter(n=>n.includes(query));
+
+ document.getElementById("usedCount").textContent=state.used.length;
+ document.getElementById("unusedCount").textContent=cardNames.length-state.used.length;
+ document.getElementById("turnCount").textContent=state.turn;
+ document.getElementById("sideLabel").textContent=state.side+"のターン";
+
+ document.getElementById("cards").innerHTML=list.map(name=>{
+  const used=state.used.includes(name);
+  return `
+   <div class="card">
+    <div><strong>${escapeHTML(name)}</strong>
+    <small>同名カード共通管理</small></div>
+    <button class="status ${used?'used':''}"
+      data-name="${encodeURIComponent(name)}">
+      ${used?'使用済み':'未使用'}
+    </button>
+   </div>`;
+ }).join("");
+
+ document.querySelectorAll(".status").forEach(button=>{
+  button.addEventListener("click",()=>{
+   const name=decodeURIComponent(button.dataset.name);
+   state.used=state.used.includes(name)
+    ?state.used.filter(n=>n!==name)
+    :[...state.used,name];
+   save();
+   render();
+  });
+ });
+
+ document.getElementById("connection").textContent=
+  navigator.onLine?"オンライン":"オフライン";
+}
+
+function escapeHTML(s){
+ return s.replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+document.getElementById("endTurn").addEventListener("click",()=>{
+ if(!confirm("ターンを終了して使用状況をリセットしますか？"))return;
+ state.used=[];
+ state.turn++;
+ state.side=state.side==="自分"?"相手":"自分";
+ save();
+ render();
+});
+
+document.getElementById("switchTurn").addEventListener("click",()=>{
+ state.side=state.side==="自分"?"相手":"自分";
+ save();
+ render();
+});
+
+window.addEventListener("online",render);
+window.addEventListener("offline",render);
+
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js");
+ });
+}
+
+render();
+</script>
+</body>
+</html>
