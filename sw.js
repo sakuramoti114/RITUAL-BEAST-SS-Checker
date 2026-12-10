@@ -1,5 +1,5 @@
 
-const CACHE = "ritual-beast-v4";
+const CACHE = "ritual-beast-v3";
 
 const FILES = [
   "./",
@@ -10,7 +10,8 @@ const FILES = [
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(FILES))
+    caches.open(CACHE)
+      .then(cache => cache.addAll(FILES))
   );
   self.skipWaiting();
 });
@@ -30,11 +31,15 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
 
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
+  const url = new URL(event.request.url);
 
-      return fetch(event.request).then(response => {
+  if (url.origin !== self.location.origin) return;
+
+  // HTMLはオンライン優先、失敗したらキャッシュ
+  if (event.request.mode === "navigate" ||
+      url.pathname.endsWith("/index.html")) {
+    event.respondWith(
+      fetch(event.request).then(response => {
         if (response.ok) {
           const copy = response.clone();
           caches.open(CACHE).then(cache =>
@@ -42,7 +47,19 @@ self.addEventListener("fetch", event => {
           );
         }
         return response;
-      });
-    })
+      }).catch(() =>
+        caches.match(event.request).then(cached =>
+          cached || caches.match("./index.html")
+        )
+      )
+    );
+    return;
+  }
+
+  // その他のファイルはキャッシュ優先
+  event.respondWith(
+    caches.match(event.request).then(cached =>
+      cached || fetch(event.request)
+    )
   );
 });
