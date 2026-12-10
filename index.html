@@ -59,7 +59,7 @@ footer{text-align:center;color:#83968c;font-size:11px;margin:20px}
 <section class="panel">
  <div class="stats">
   <div><div class="num" id="usedCount">0</div><small>使用済み</small></div>
-  <button class="secondary" id="resetTurnCount">デュエル終了</button>
+  <div><div class="num" id="unusedCount">0</div><small>未使用</small></div>
   <div><div class="num" id="turnCount">1</div><small>ターン</small></div>
  </div>
  <p id="sideLabel" style="text-align:center">自分のターン</p>
@@ -70,7 +70,7 @@ footer{text-align:center;color:#83968c;font-size:11px;margin:20px}
 <div id="cards"></div>
 
 <button class="main" id="endTurn">ターン終了・リセット</button>
-<button class="secondary" id="resetTurnCount">ターン数を1に戻す</button>
+<button class="secondary" id="resetTurnCount">デュエル終了</button>
 <button class="secondary" id="switchTurn">自分／相手のターンを切り替え</button>
 
 <footer>
@@ -167,11 +167,9 @@ document.getElementById("endTurn").addEventListener("click",()=>{
 
 document.getElementById("resetTurnCount").addEventListener("click",()=>{
   if(!confirm("デュエルを終了して、すべての使用状況とターン数をリセットしますか？")) return;
-
   state.used = [];
   state.turn = 1;
   state.side = "自分";
-
   save();
   render();
 });
